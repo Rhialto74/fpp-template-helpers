@@ -30,13 +30,15 @@ sheets that the quilter prints at true size, trims, tapes together and then cuts
   template", builds one side named "Template", printed exactly as drawn (no mirroring, no L/R letters).
   Titles `<Section> - Template (Sheet n of N)`, folder `<Section> - Template`; Word needs nothing new.
 - When mirroring, every TextFrame is flipped back in place so labels read normally.
+- Mirroring flips shapes but NOT their pattern (texture) fills (`resize(-100,100,true,false,...)`): exported
+  PNGs drew flipped fine-line patterns (grid, star grid) far lighter, so mirrored sheets' colours 1 and 4 looked faded.
 - Patch labels look like `A-1 (Color 2)`. On Left/Right sets they ALWAYS get the side letter: `A-1L` on Left
   sheets, `A-1R` on Right sheets (`addSideLetter`; no option). The letter is inserted after the patch number's
   last character so mixed formatting survives; `A-1R` is not doubled. Single templates are left as they are.
 - Sheet labels say "Sheet 3 of 7" – deliberately NOT "A1/B2" style, which would clash with patch labels.
 - All text the Illustrator helper adds (sheet labels, join notes, map) uses Gadugi Regular.
 - Working area defaults to 7.25 x 8.75 in (fits her Word template between header and footer); glue
-  strip 0.5 in. The sheet carrying the glue strip gets a dashed line + circles + "Sheet N goes
+  strip 0.5 in. Join notes are 8.5pt; `joinText` picks the long or short wording by what fits at that size. The sheet carrying the glue strip gets a dashed line + circles + "Sheet N goes
   here"; the neighbour gets a solid trim line + the same circles + "Trim on this line, lay over Sheet M".
 - The 1-inch graphic (`1 Inch.ai`) goes on every sheet in an empty spot, never on the assembly map
   (the map is not to scale). A sheet completely covered by the template gets none; the closing

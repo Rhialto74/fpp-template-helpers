@@ -182,6 +182,14 @@
         if (L > 6 * PT) return [a + 0.15 * L, a + 0.5 * L, a + 0.85 * L];
         return [a + 0.2 * L, a + 0.8 * L];
     }
+    // Join note for an edge of length len: the full wording if it fits at this text size,
+    // else the brief one, else nothing. Width estimate: about 0.55 em per character (Gadugi).
+    function joinText(len, full, brief, size) {
+        var em = 0.55 * size;
+        if (full.length * em <= len) return full;
+        if (brief.length * em <= len) return brief;
+        return "";
+    }
     // ======================= GEO-END ==========================================================
 
     // Find an empty spot (w x h) on a sheet, away from the edges, the shape and other boxes.
@@ -210,7 +218,7 @@
     if (typeof app === "undefined") { // allows the geometry to be tested outside Illustrator
         $GEO = { convexHull: convexHull, planTiles: planTiles, bestRotation: bestRotation, chord: chord,
                  clipRect: clipRect, centroid: centroid, circlePositions: circlePositions, bounds: bounds,
-                 freeSpot: freeSpot, rotatePts: rotatePts };
+                 freeSpot: freeSpot, rotatePts: rotatePts, joinText: joinText };
         return;
     }
 
@@ -471,11 +479,6 @@
         tf.translate(cx - (b[0] + b[2]) / 2, cy - (b[1] + b[3]) / 2);
         return tf;
     }
-    function joinText(len, full, brief) {
-        if (len < 0.9 * PT) return "";
-        if (len < 3 * PT) return brief;
-        return full;
-    }
 
     // ---------- artboard layout: each side gets its own block of rows ----------
     var COLS = 5, GAP = 0.5 * PT, abRow = 0, abCount = 0, exportList = [];
@@ -507,7 +510,9 @@
         var master = original.duplicate(srcLayer, ElementPlacement.PLACEATEND);
         master.name = side + " artwork";
         if (mirror) {
-            master.resize(-100, 100);
+            // Flip the shapes but not their pattern (texture) fills: Illustrator exports flipped
+            // fine-line patterns (grids, star grids) much lighter than as drawn.
+            master.resize(-100, 100, true, false, true, false, 100, Transformation.CENTER);
             // put the text back the right way round so it stays readable
             eachText(master, function (tf) {
                 tf.resize(-100, 100, true, true, true, true, 100, Transformation.CENTER);
@@ -576,12 +581,12 @@
             clip.clipped = true;
 
             var mk = part.groupItems.add(); mk.name = "Join marks";
-            var sz = 6.5, inset = OV * 0.55, ps, mid, msg, br, z;
+            var sz = 8.5, inset = OV * 0.55, ps, mid, msg, br, z;
             for (q = 0; q < t.joins.length; q++) {
                 var jn = t.joins[q];
                 ps = circlePositions(jn.a, jn.b); mid = (jn.a + jn.b) / 2;
                 msg = joinText(jn.b - jn.a, "Sheet " + jn.other.num + " goes here - match circles, line up along this edge",
-                    "Sheet " + jn.other.num + " here");
+                    "Sheet " + jn.other.num + " here", sz);
                 if (jn.side === "right") {
                     line(mk, jn.pos, jn.a, jn.pos, jn.b, true);
                     for (z = 0; z < ps.length; z++) circle(mk, jn.pos, ps[z]);
@@ -596,7 +601,7 @@
                 var ic = t.incoming[q];
                 ps = circlePositions(ic.a, ic.b); mid = (ic.a + ic.b) / 2;
                 msg = joinText(ic.b - ic.a, "Trim on this line, lay over Sheet " + ic.other.num + " - match circles",
-                    "Trim, lay over Sheet " + ic.other.num);
+                    "Trim, lay over Sheet " + ic.other.num, sz);
                 if (ic.side === "right") {
                     line(mk, ic.pos, ic.a, ic.pos, ic.b, false, 1);
                     for (z = 0; z < ps.length; z++) circle(mk, ic.pos, ps[z]);

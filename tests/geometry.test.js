@@ -74,3 +74,26 @@ test('freeSpot never returns a spot that touches the shape', () => {
   }
   assert.ok(found >= tiles.length - 2, 'most sheets should have room for the 1-inch box');
 });
+
+test('joinText: full note when it fits at the text size, else brief, else none', () => {
+  const full = 'Sheet 2 goes here - match circles, line up along this edge'; // 58 chars
+  const brief = 'Sheet 2 here'; // 12 chars
+  const em = 0.55 * 8.5;
+  assert.strictEqual(G.joinText(full.length * em, full, brief, 8.5), full);
+  assert.strictEqual(G.joinText(full.length * em - 1, full, brief, 8.5), brief);
+  assert.strictEqual(G.joinText(brief.length * em, full, brief, 8.5), brief);
+  assert.strictEqual(G.joinText(brief.length * em - 1, full, brief, 8.5), '');
+  // bigger text needs a longer edge for the same wording
+  assert.strictEqual(G.joinText(3.5 * PT, full, brief, 6.5), full);
+  assert.strictEqual(G.joinText(3.5 * PT, full, brief, 8.5), brief);
+});
+
+test('mirroring flips the shapes but not their texture (pattern) fills', () => {
+  // Illustrator exports flipped fine-line patterns much lighter (Right A/C/D colours 1 and 4 faded).
+  const m = fs.readFileSync(srcFile, 'utf8').match(/master\.resize\(-100,\s*100([^)]*)\)/);
+  assert.ok(m, 'mirror call found');
+  const args = m[1].split(',').map(s => s.trim()).filter(Boolean);
+  assert.strictEqual(args[0], 'true', 'positions change');
+  assert.strictEqual(args[1], 'false', 'fill patterns are not flipped');
+  assert.strictEqual(args[3], 'false', 'stroke patterns are not flipped');
+});
